@@ -77,6 +77,17 @@ def teardown(ref_c0, cell_first, cond_code, arr38, arr28, arr18):
         events.append(("cond_destroy_abort", cond_code))
         return events
     for name, arr in (("38", arr38), ("28", arr28), ("18", arr18)):
-        if _ptr(arr, "array " + name) is not None:
+        arr = _ptr(arr, "array " + name)
+        if arr is not None and ref_c0 is not None and arr == ref_c0:
+            # The +0xc0 refcounted pointer and the array fields
+            # are distinct allocations: the same pointer spelled
+            # as the ref and as an array was released in phase 1
+            # and then delete[]-ed again here. Refuse that
+            # cross-phase spelling (array/array repeats are a
+            # separate spelling, left to its own fix). Checked
+            # here, after the terminate/abort arms, so those
+            # arms still never read the array fields.
+            raise ValueError("ref_c0 aliases array " + name)
+        if arr is not None:
             events.append(("delete_array", name))
     return events
